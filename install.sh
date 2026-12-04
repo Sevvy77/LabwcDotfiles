@@ -6,6 +6,8 @@
 #   - Mousepad's editor colour scheme (lives in GSettings, not a file)
 #   - the GTK theme and dark style for every GTK app (also GSettings)
 #   - Firefox userChrome/userContent (the profile directory name is random)
+#   - btop's theme and settings (btop rewrites btop.conf itself, so the
+#     settings are compared and updated one by one, not as a whole file)
 # the part that is built:
 #   - crimson-bar-outputs, which picks the monitors that show the bar (the
 #     Bar tab of System Controls), built with cargo from src/ into
@@ -26,8 +28,8 @@
 # Usage: ./install.sh              # everything
 #        ./install.sh labwc bash   # only these (config directories in this
 #                                  # repo and/or the extras: galculator
-#                                  # gtk mousepad firefox bar-outputs
-#                                  # zjstatus)
+#                                  # gtk mousepad firefox btop
+#                                  # bar-outputs zjstatus)
 #        ./install.sh --force      # replace files that differ, keeping .bak
 #                                  # (except your edited labwc autostart)
 #        ./install.sh --verbose    # also show what happened to every file
@@ -63,7 +65,7 @@ never_forced=(
 )
 
 files_all=(labwc quickshell alacritty wiremix zellij fastfetch bin themes applications bash fish gtk3 gtk4 gtksourceview dbus systemd)
-extras_all=(gtk galculator mousepad firefox bar-outputs zjstatus)
+extras_all=(gtk galculator mousepad firefox btop bar-outputs zjstatus)
 
 # zjstatus release for System Controls' tab bar, and its sha256 (the digest
 # GitHub publishes for that release's zjstatus.wasm).
@@ -340,6 +342,78 @@ install_firefox() {
     case "$line" in user_pref*) grep -qxF "$line" "$p/user.js" || echo "$line" >> "$p/user.js" ;; esac
   done < firefox/user.js
   echo "firefox: installed into $p (restart Firefox to apply)."
+}
+
+# btop writes btop.conf itself whenever it quits with changed settings: a
+# new header and newly added settings after a btop upgrade, and every value
+# after you change one in its Options menu (with True/False written as
+# true/false). So btop.conf is compared by the values of the settings this
+# repo's btop.conf sets, not byte for byte, and updated by setting those
+# values in place, keeping the rest of btop's file. Otherwise every btop
+# upgrade would look like an edit of yours (and update.sh would swap the
+# file back, keeping a .bak, after each one).
+btop_repo_conf=$repo/btop/.config/btop/btop.conf
+btop_key='^[A-Za-z0-9_]+ = '
+# btop_settings FILE: a hash of the values FILE gives the repo's settings.
+btop_settings() {
+  awk -v re="$btop_key" '
+    NR == FNR { if (match($0, re)) keys[++n] = substr($0, 1, RLENGTH - 3); next }
+    match($0, re) {
+      k = substr($0, 1, RLENGTH - 3); v = $0
+      sub(/ = True$/, " = true", v); sub(/ = False$/, " = false", v)
+      if (!(k in val)) val[k] = v
+    }
+    END { for (i = 1; i <= n; i++) print (keys[i] in val) ? val[keys[i]] : keys[i] " unset" }
+  ' "$btop_repo_conf" "$1" | sha256sum | cut -d' ' -f1
+}
+# btop_apply FILE: set the repo's settings in FILE, keeping the rest of it.
+btop_apply() {
+  awk -v re="$btop_key" '
+    NR == FNR { if (match($0, re)) { k = substr($0, 1, RLENGTH - 3); val[k] = $0; keys[++n] = k }; next }
+    match($0, re) { k = substr($0, 1, RLENGTH - 3); if (k in val) { if (!(k in done)) print val[k]; done[k] = 1; next } }
+    { print }
+    END { for (i = 1; i <= n; i++) if (!(keys[i] in done)) print val[keys[i]] }
+  ' "$btop_repo_conf" "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+install_btop() {
+  local dir=$HOME/.config/btop conf=$HOME/.config/btop/btop.conf new cur base action
+  place btop/.config/btop/themes/crimson-dark.theme "$dir/themes/crimson-dark.theme"
+  # A running btop would write its own values back over these when it quits.
+  if grep -qsx btop /proc/[0-9]*/comm; then
+    echo "btop: theme installed; close btop, then run ./install.sh btop for its settings." >&2
+    return
+  fi
+  new=$(btop_settings "$btop_repo_conf")
+  base=${baseline[$conf]:-}
+  if [ ! -e "$conf" ]; then
+    mkdir -p "$dir"
+    cp "$btop_repo_conf" "$conf"
+    action="crimson-dark theme and settings installed."
+  else
+    cur=$(btop_settings "$conf")
+    if [ "$cur" = "$new" ]; then
+      action="up to date."
+    elif [ -n "$base" ] && [ "$cur" = "$base" ]; then
+      # Settings unchanged since we set them: take the repo's new ones.
+      btop_apply "$conf"
+      action="settings updated."
+    elif [ $force -eq 1 ]; then
+      cp "$conf" "$conf.bak"
+      btop_apply "$conf"
+      backed_up+=("$conf")
+      action="settings replaced (old copy in btop.conf.bak)."
+    elif [ "$base" = "$new" ]; then
+      action="kept your settings."
+    else
+      cp "$btop_repo_conf" "$conf.new"
+      pending+=("$conf")
+      action="kept your settings, repo version in btop.conf.new."
+    fi
+  fi
+  if [ -f "$conf.new" ] && [ "$(btop_settings "$conf")" = "$new" ]; then rm "$conf.new"; fi
+  baseline[$conf]=$new
+  echo "btop: $action"
 }
 
 # tuimenu used to be built from src/tuimenu into ~/.local/bin. Remove the

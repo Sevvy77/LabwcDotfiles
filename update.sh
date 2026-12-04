@@ -6,14 +6,17 @@
 # changed are kept as <file>.bak beside the new version, except
 # ~/.config/labwc/autostart: once you've edited it, it's left alone and the
 # repo's version goes beside it as autostart.new. autostart.local isn't in the
-# repo, so it's never touched.
+# repo, so it's never touched. ~/.config/btop/btop.conf counts as changed only
+# when its settings differ: btop rewriting the file (after a btop upgrade)
+# doesn't, so it isn't swapped back after each one; when it is replaced, btop's
+# newer file is kept and only the repo's settings are set in it.
 #
 # Works on Fedora, Arch, CachyOS, Debian and Ubuntu. Uses git when this is a
 # git clone, otherwise downloads the repo with curl or wget (a copy from a
 # .zip, or a system without git).
 #
 # Usage: ./update.sh               # everything
-#        ./update.sh labwc bash    # only these (same names as install.sh)
+#        ./update.sh labwc btop    # only these (same names as install.sh)
 #        ./update.sh --verbose     # also show what happened to every file
 #        ./update.sh --no-packages # config files only, no install-packages.sh
 #        ./update.sh --yes         # don't ask to confirm package installs

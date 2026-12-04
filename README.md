@@ -51,11 +51,12 @@ applications/                         # launchers for the terminal apps
 bash/, fish/                          # fastfetch, ~/.local/bin on PATH
 fastfetch/.config/fastfetch/config.jsonc
 firefox/                              # userChrome/userContent, merged into your profile
+btop/.config/btop/                    # crimson-dark theme and settings (setting by setting)
 scripts/gen-gtk4-crimson.py           # regenerates the GTK4 theme (not installed)
 ```
 
 `install.sh` also sets the GTK theme, icons and cursor with `gsettings`,
-Mousepad's and galculator's colours, builds crimson-bar-outputs with
+Mousepad's and galculator's colours, btop's theme and settings, builds crimson-bar-outputs with
 cargo, and downloads zjstatus.
 
 ## Quickshell
@@ -177,7 +178,9 @@ Firefox needs a profile first (start and quit it once, then run
 
 `git pull`, then `install-packages.sh`, then `install.sh --force`. Your
 edited `~/.config/labwc/autostart` is never replaced: the repo's version
-goes beside it as `autostart.new`. Takes
+goes beside it as `autostart.new`. btop's own rewrites of `btop.conf`
+(after a btop upgrade) don't count as changes, only different settings
+do. Takes
 the same names, `--verbose`, `--yes`, and `--no-packages` to skip the
 software. Use `git pull && ./install.sh` instead to keep your changes and
 merge the `.new` files yourself.
