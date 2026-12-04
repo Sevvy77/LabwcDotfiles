@@ -51,10 +51,6 @@ retired=(
   .local/share/applications/blueman-manager.desktop        # now crimson-bluetooth.desktop (bluetui)
   .local/share/applications/blueman-adapters.desktop
   .config/tuimenu/list.json                                # tuimenu, dropped (System Controls is zellij)
-  .config/sfwbar/sfwbar.config                             # now the Quickshell bar (quickshell/)
-  .config/fuzzel/fuzzel.ini                                # now the Quickshell launcher
-  .config/gtklock/style.css                                # now the Quickshell lock screen
-  .config/mako/config                                      # now the Quickshell notifications
 )
 
 # Files --force never replaces once you've changed them: they hold settings
@@ -172,7 +168,7 @@ retire() {
     [ -n "${baseline[$dst]:-}" ] || continue
     if [ -f "$dst" ] && [ "$(sha "$dst")" = "${baseline[$dst]}" ]; then
       rm "$dst"
-      # Its directory too, if that leaves it empty (e.g. ~/.config/sfwbar).
+      # Its directory too, if that leaves it empty (e.g. ~/.config/tuimenu).
       rmdir "$(dirname "$dst")" 2>/dev/null || true
       removed=$((removed + 1))
       [ $verbose -eq 1 ] && printf '      %s: removed (no longer in the repo)\n' "$(tilde "$dst")"
@@ -529,8 +525,8 @@ To start the desktop:
   - From a TTY: log in and run labwc.
   - From a display manager (GDM, SDDM...): log out and pick "labwc" as the
     session.
-  - If labwc is already running: labwc -r, then stop sfwbar (pkill sfwbar)
-    and mako (pkill mako), and start the new shell: quickshell -n -d
+  - If labwc is already running: labwc -r. Quickshell reloads its own
+    config when it changes.
 
 Optional:
   - A wallpaper at ~/Pictures/wallpaper.png (otherwise a plain background).
