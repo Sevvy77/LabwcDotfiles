@@ -133,11 +133,11 @@ Alt+q. The tab icons need a Nerd Font.
 
 Installs everything the desktop needs, including what a minimal install
 lacks (graphics drivers, PipeWire, Bluetooth, fonts, icons, a polkit agent),
-plus fish and everyday apps: REAPER, Ardour, guitarix, Carla, qpwgraph,
-GIMP and FreeCAD. It checks every package name first and lists any it
-can't find instead of failing.
+plus fish and everyday apps: Firefox, Chromium, Nautilus, Mousepad,
+galculator, LibreOffice, VLC, GNOME Clocks and btop. It checks every
+package name first and lists any it can't find instead of failing.
 
-Options: `--dry-run`, `--yes` (don't ask to confirm), `--skip vlc,gimp`.
+Options: `--dry-run`, `--yes` (don't ask to confirm), `--skip vlc,libreoffice`.
 
 Quickshell needs version 0.3 or newer:
 
@@ -202,8 +202,6 @@ merge the `.new` files yourself.
   code; both use the terminal's palette.
 - Fedora, Debian and Ubuntu don't package a Nerd Font; install one (e.g.
   Symbols Only) for System Controls' tab icons.
-- REAPER is only packaged on Arch; elsewhere, get it from
-  [reaper.fm](https://www.reaper.fm).
 - Web pages keep their own colours; use Dark Reader.
 - The bar's window tabs list every window, whatever workspace you're on
   (labwc doesn't share that).
