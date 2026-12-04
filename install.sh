@@ -47,10 +47,6 @@ manifest=$state_dir/installed
 # you've edited it, it's left alone and listed at the end.
 retired=(
   .local/share/applications/spotify-web.desktop            # Spotify web player, dropped
-  .local/share/applications/org.pulseaudio.pavucontrol.desktop  # now crimson-volume.desktop (wiremix)
-  .local/share/applications/blueman-manager.desktop        # now crimson-bluetooth.desktop (bluetui)
-  .local/share/applications/blueman-adapters.desktop
-  .config/tuimenu/list.json                                # tuimenu, dropped (System Controls is zellij)
 )
 
 # Files --force never replaces once you've changed them: they hold settings
@@ -168,7 +164,7 @@ retire() {
     [ -n "${baseline[$dst]:-}" ] || continue
     if [ -f "$dst" ] && [ "$(sha "$dst")" = "${baseline[$dst]}" ]; then
       rm "$dst"
-      # Its directory too, if that leaves it empty (e.g. ~/.config/tuimenu).
+      # Its directory too, if that leaves it empty.
       rmdir "$(dirname "$dst")" 2>/dev/null || true
       removed=$((removed + 1))
       [ $verbose -eq 1 ] && printf '      %s: removed (no longer in the repo)\n' "$(tilde "$dst")"
@@ -412,22 +408,6 @@ install_btop() {
   echo "btop: $action"
 }
 
-# tuimenu used to be built from src/tuimenu into ~/.local/bin. Remove the
-# copy an earlier run built (only if its build stamp shows this script made it).
-remove_tuimenu() {
-  local stamp="$state_dir/tuimenu-src.sha256"
-  [ -f "$stamp" ] || return 0
-  if command -v cargo >/dev/null; then
-    cargo uninstall --quiet --root "$HOME/.local" tuimenu 2>/dev/null || rm -f "$HOME/.local/bin/tuimenu"
-  else
-    rm -f "$HOME/.local/bin/tuimenu"
-  fi
-  rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/crimson-dotfiles/tuimenu-target"
-  rm -f "$stamp"
-  rmdir "$HOME/.config/tuimenu" 2>/dev/null || true
-  echo "tuimenu: removed (no longer part of these dotfiles)."
-}
-
 # crimson-bar-outputs: built from src/crimson-bar-outputs, and only rebuilt
 # when that source changes (the stamp holds a hash of it). Which monitors
 # show the bar is saved in ~/.config/crimson/bar-outputs, which isn't in the
@@ -511,7 +491,6 @@ if [ ${#extras[@]} -gt 0 ]; then
   echo
 fi
 
-remove_tuimenu
 mkdir -p "$HOME/Pictures"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 # Let the session bus see the D-Bus overrides (Nautilus, Clocks) without logging out.
